@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -18,18 +19,26 @@ const Login = ({ onLogin }) => {
     password: '',
     name: '',
     role: 'customer',
-    store_name: ''
+    store_name: '',
   });
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
+  // LOGIN HANDLER
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
-    
     try {
       const response = await axios.post(`${API}/auth/login`, loginData);
       toast.success('Login successful!');
-      onLogin(response.data.user, response.data.access_token);
+      const user = response.data.user;
+      const token = response.data.access_token;
+      onLogin(user, token);
+
+      // Navigate based on role
+      if (user.role === 'manager') navigate('/manager');
+      else if (user.role === 'store_owner') navigate('/store_owner');
+      else navigate('/customer');
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Login failed');
     } finally {
@@ -37,14 +46,21 @@ const Login = ({ onLogin }) => {
     }
   };
 
+  // REGISTER HANDLER
   const handleRegister = async (e) => {
     e.preventDefault();
     setLoading(true);
-    
     try {
       const response = await axios.post(`${API}/auth/register`, registerData);
       toast.success('Registration successful!');
-      onLogin(response.data.user, response.data.access_token);
+      const user = response.data.user;
+      const token = response.data.access_token;
+      onLogin(user, token);
+
+      // Navigate based on role
+      if (user.role === 'manager') navigate('/manager');
+      else if (user.role === 'store_owner') navigate('/store_owner');
+      else navigate('/customer');
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Registration failed');
     } finally {
@@ -53,10 +69,15 @@ const Login = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+    <div
+      className="min-h-screen flex items-center justify-center p-4"
+      style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}
+    >
       <Card className="w-full max-w-md shadow-2xl" data-testid="login-card">
         <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold gradient-text" data-testid="login-title">Retail Management</CardTitle>
+          <CardTitle className="text-3xl font-bold gradient-text" data-testid="login-title">
+            Retail Management
+          </CardTitle>
           <CardDescription data-testid="login-description">Manage your store with ease</CardDescription>
         </CardHeader>
         <CardContent>
@@ -65,7 +86,8 @@ const Login = ({ onLogin }) => {
               <TabsTrigger value="login" data-testid="login-tab">Login</TabsTrigger>
               <TabsTrigger value="register" data-testid="register-tab">Register</TabsTrigger>
             </TabsList>
-            
+
+            {/* LOGIN TAB */}
             <TabsContent value="login">
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-2">
@@ -77,7 +99,6 @@ const Login = ({ onLogin }) => {
                     value={loginData.email}
                     onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
                     required
-                    data-testid="login-email-input"
                   />
                 </div>
                 <div className="space-y-2">
@@ -89,15 +110,15 @@ const Login = ({ onLogin }) => {
                     value={loginData.password}
                     onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
                     required
-                    data-testid="login-password-input"
                   />
                 </div>
-                <Button type="submit" className="w-full" disabled={loading} data-testid="login-submit-button">
+                <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? 'Logging in...' : 'Login'}
                 </Button>
               </form>
             </TabsContent>
-            
+
+            {/* REGISTER TAB */}
             <TabsContent value="register">
               <form onSubmit={handleRegister} className="space-y-4">
                 <div className="space-y-2">
@@ -109,7 +130,6 @@ const Login = ({ onLogin }) => {
                     value={registerData.name}
                     onChange={(e) => setRegisterData({ ...registerData, name: e.target.value })}
                     required
-                    data-testid="register-name-input"
                   />
                 </div>
                 <div className="space-y-2">
@@ -121,7 +141,6 @@ const Login = ({ onLogin }) => {
                     value={registerData.email}
                     onChange={(e) => setRegisterData({ ...registerData, email: e.target.value })}
                     required
-                    data-testid="register-email-input"
                   />
                 </div>
                 <div className="space-y-2">
@@ -133,7 +152,6 @@ const Login = ({ onLogin }) => {
                     value={registerData.password}
                     onChange={(e) => setRegisterData({ ...registerData, password: e.target.value })}
                     required
-                    data-testid="register-password-input"
                   />
                 </div>
                 <div className="space-y-2">
@@ -142,13 +160,13 @@ const Login = ({ onLogin }) => {
                     value={registerData.role}
                     onValueChange={(value) => setRegisterData({ ...registerData, role: value })}
                   >
-                    <SelectTrigger data-testid="register-role-select">
+                    <SelectTrigger>
                       <SelectValue placeholder="Select role" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="customer" data-testid="role-customer">Customer</SelectItem>
-                      <SelectItem value="store_owner" data-testid="role-store-owner">Store Owner</SelectItem>
-                      <SelectItem value="manager" data-testid="role-manager">Manager</SelectItem>
+                      <SelectItem value="customer">Customer</SelectItem>
+                      <SelectItem value="store_owner">Store Owner</SelectItem>
+                      <SelectItem value="manager">Manager</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -162,11 +180,10 @@ const Login = ({ onLogin }) => {
                       value={registerData.store_name}
                       onChange={(e) => setRegisterData({ ...registerData, store_name: e.target.value })}
                       required
-                      data-testid="register-store-name-input"
                     />
                   </div>
                 )}
-                <Button type="submit" className="w-full" disabled={loading} data-testid="register-submit-button">
+                <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? 'Registering...' : 'Register'}
                 </Button>
               </form>

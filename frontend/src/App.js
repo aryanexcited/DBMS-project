@@ -10,6 +10,7 @@ import './App.css';
 function App() {
   const [user, setUser] = useState(null);
 
+  // Load user from localStorage if available
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     const storedToken = localStorage.getItem('token');
@@ -35,21 +36,56 @@ function App() {
     <div className="App">
       <BrowserRouter>
         <Routes>
+          {/* LOGIN PAGE */}
           <Route
             path="/login"
             element={!user ? <Login onLogin={handleLogin} /> : <Navigate to="/" />}
           />
+
+          {/* ROOT PATH → Redirect to role-based dashboard */}
           <Route
             path="/"
             element={
               user ? (
                 user.role === 'manager' ? (
-                  <ManagerDashboard user={user} onLogout={handleLogout} />
+                  <Navigate to="/manager" />
                 ) : user.role === 'store_owner' ? (
-                  <StoreOwnerDashboard user={user} onLogout={handleLogout} />
+                  <Navigate to="/store_owner" />
                 ) : (
-                  <CustomerView user={user} onLogout={handleLogout} />
+                  <Navigate to="/customer" />
                 )
+              ) : (
+                <Navigate to="/login" />
+              )
+            }
+          />
+
+          {/* ROLE-BASED DASHBOARDS */}
+          <Route
+            path="/manager"
+            element={
+              user?.role === 'manager' ? (
+                <ManagerDashboard user={user} onLogout={handleLogout} />
+              ) : (
+                <Navigate to="/login" />
+              )
+            }
+          />
+          <Route
+            path="/store_owner"
+            element={
+              user?.role === 'store_owner' ? (
+                <StoreOwnerDashboard user={user} onLogout={handleLogout} />
+              ) : (
+                <Navigate to="/login" />
+              )
+            }
+          />
+          <Route
+            path="/customer"
+            element={
+              user?.role === 'customer' ? (
+                <CustomerView user={user} onLogout={handleLogout} />
               ) : (
                 <Navigate to="/login" />
               )
@@ -57,6 +93,7 @@ function App() {
           />
         </Routes>
       </BrowserRouter>
+
       <Toaster position="top-right" />
     </div>
   );
